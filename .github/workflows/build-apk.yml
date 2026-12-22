@@ -17,7 +17,14 @@ jobs:
 
       - name: Unzip Android project
         run: |
-          for f in *.zip; do unzip -o "$f"; done
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then
+            echo "ОШИБКА: ZIP-архив не найден в корне репозитория!"
+            ls -la
+            exit 1
+          fi
+          for f in "${zips[@]}"; do unzip -o "$f"; done
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -30,7 +37,8 @@ jobs:
 
       - name: Install Android 16 (API 36) SDK
         run: |
-          yes | sdkmanager --licenses > /dev/null
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
       - name: Setup Gradle 9.1.0
